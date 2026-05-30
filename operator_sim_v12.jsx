@@ -1119,6 +1119,21 @@ export default function OperatorSim() {
     setChartZoom(z => Math.round(clamp(z * delta, 10, Math.min(candles.length, 400))));
   }, [candles.length]);
 
+  // React's synthetic onWheel is passive by default, so e.preventDefault() inside it
+  // is silently ignored and the page still scrolls. Fix: attach a non-passive native
+  // wheel listener directly on the SVG element via useEffect.
+  useEffect(() => {
+    const el = chartSvgRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? 1.15 : 0.87;
+      setChartZoom(z => Math.round(clamp(z * delta, 10, Math.min(candles.length, 400))));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [candles.length]);
+
   const handleChartMouseDown = useCallback((e) => {
     if (drawMode) {
       const rect = e.currentTarget.getBoundingClientRect();
